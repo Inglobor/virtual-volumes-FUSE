@@ -1,0 +1,65 @@
+# Makefile for Mac build of VV's FUSE interop module
+# Bits inspired by https://stackoverflow.com/questions/48791883/best-practice-for-building-a-make-file/48793058#48793058
+
+# Default target
+all :
+
+# Tools
+COMPILER = g++
+LINKER = g++
+
+# Global properties
+PLATFORM := OSX
+BUILD_CONFIGURATION := debug
+OUTPUT_DIRECTORY := ${CURDIR}/build/${PLATFORM}/${BUILD_CONFIGURATION}
+ARTIFACT_DIRECTORY := ${CURDIR}/artifacts/${PLATFORM}/${BUILD_CONFIGURATION}
+COMPILER=gcc
+
+CXXFLAGS.gcc.debug := -Og -fstack-protector-all -std=c++17
+CXXFLAGS.gcc.release := -O3 -DNDEBUG -std=c++17
+CXXFLAGS.gcc := -c -g -fpic -arch x86_64 -arch arm64 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -DFUSE_USE_VERSION=317 ${CXXFLAGS.gcc.${BUILD}}
+
+# CXXFLAGS := ${CXXFLAGS.${COMPILER}} ${COMPILATION_DEFINES}
+
+SOURCES = Core.cpp Platform.cpp VolumeContext.cpp LowLevelVolumeContext.cpp VolumeContext.Handlers.cpp VolumeContextCallbacks.cpp Helpers.cpp Logging.cpp
+INCLUDE_DIRECTORIES = -I/usr/local/include/fuse3
+# OBJECTS = ${SOURCES:.cpp=.o}
+OBJECTS = ${SOURCES:%.cpp=${OUTPUT_DIRECTORY}/%.cpp.o}
+LIBRARY_DIRECTORIES = -L/usr/local/lib
+LIBRARIES_FUSE = -lfuse3
+BINARY = WW.VV.Fuse.Interop.dylib
+RM = /bin/rm -f
+COMPILATION_DEFINES = -DOS_${PLATFORM} -DFUSE_DARWIN_ENABLE_EXTENSIONS=0
+COMPILATION_DEFINES_TRACING = -DLOG_LEVEL_TRACE -DLOG_LEVEL_DEBUG -DLOG_LEVEL_INFORMATION -DLOG_LEVEL_WARNING -DLOG_LEVEL_ERROR -DTRACE_LEVEL_CRITICAL
+
+CXXFLAGS = -c -g -fpic -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -DFUSE_USE_VERSION=317 -std=c++17 ${COMPILATION_DEFINES} -arch x86_64 -arch arm64
+LINKFLAGS = -Wl,-ldl -shared 
+
+all : ${OUTPUT_DIRECTORY} ${ARTIFACT_DIRECTORY} ${ARTIFACT_DIRECTORY}/${BINARY}
+
+.cpp.o :
+	${COMPILER} ${CXXFLAGS} $< ${INCLUDE_DIRECTORIES}
+
+${OUTPUT_DIRECTORY}/%.cpp.o : %.cpp
+	${COMPILER} ${CXXFLAGS} $< ${INCLUDE_DIRECTORIES} -o $@
+
+${OUTPUT_DIRECTORY}:
+	mkdir -p $@
+
+${ARTIFACT_DIRECTORY}:
+	mkdir -p $@
+
+${ARTIFACT_DIRECTORY}/${BINARY} : ${OBJECTS} ${ARTIFACT_DIRECTORY}
+	${LINKER} ${LINKFLAGS} ${OBJECTS} ${LIBRARIES_FUSE} ${LIBRARY_DIRECTORIES} -o ${ARTIFACT_DIRECTORY}/${BINARY} -arch x86_64 -arch arm64
+
+.PHONY: clean test
+
+test: hello
+	mkdir -p /tmp/fuse
+	./hello /tmp/fuse
+	ls -l /tmp/fuse
+	cat /tmp/fuse/hello
+	fusermount -u /tmp/fuse
+
+clean :
+	- ${RM} ${OBJECTS} ${BINARY}

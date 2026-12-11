@@ -1,0 +1,12 @@
+Third-Party Software Notices
+
+This package does not redistribute FUSE or macFUSE binaries, but dynamically
+links against system-installed FUSE libraries at runtime.
+
+- libfuse (Linux FUSE userspace library)
+  License: LGPL-2.1-only
+  Project URL: https://github.com/libfuse/libfuse
+
+- macFUSE (macOS FUSE implementation)
+  License: BSD-3-Clause / LGPL (userspace library)
+  Project URL: https://osxfuse.github.io/
